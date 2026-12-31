@@ -1,0 +1,10 @@
+{
+  "name": "GOODCY STORE",
+  "short_name": "GOODCY",
+  "description": "Discover apps, games and digital experiences.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": []
+}
