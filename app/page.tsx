@@ -2,18 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { ArrowDownToLine, ArrowRight, BadgeCheck, Blocks, ChevronRight, Compass, Gamepad2, GraduationCap, Grid2X2, Heart, Menu, Search, ShieldCheck, Sparkles, Star, X, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, Blocks, ChevronRight, Compass, Gamepad2, GraduationCap, Grid2X2, Heart, Menu, Search, ShieldCheck, Sparkles, Star, X, Zap } from "lucide-react";
 
 type AppItem = {
   id: string;
   slug: string;
   name: string;
-  short_description?: string | null;
+  short_full_description?: string | null;
   description?: string | null;
   icon_url?: string | null;
-  icon?: string | null;
+  category?: { name?: string | null } | null;
   category_id?: string | null;
-  rating?: number | null;
+  average_rating?: number | null;
   review_count?: number | null;
   install_count?: number | null;
   is_featured?: boolean | null;
@@ -52,7 +52,7 @@ export default function Home() {
       if (!supabase) { setLoading(false); return; }
       const { data, error } = await supabase
         .from("apps")
-        .select("id,slug,name,short_description,description,icon_url,icon,category_id,rating,review_count,install_count,is_featured")
+        .select("id,slug,name,short_description,full_description,icon_url,category_id,category:app_categories(name),average_rating,review_count,install_count,is_featured")
         .eq("status", "approved")
         .order("is_featured", { ascending: false })
         .order("install_count", { ascending: false })
@@ -68,8 +68,8 @@ export default function Home() {
   const visibleApps = useMemo(() => {
     const q = query.trim().toLowerCase();
     return apps.filter(app => {
-      const matchesQuery = !q || [app.name, app.short_description, app.description].some(v => v?.toLowerCase().includes(q));
-      const matchesCategory = category === "All apps" || (app.category_id || "").toLowerCase() === category.toLowerCase();
+      const matchesQuery = !q || [app.name, app.short_description, app.full_description].some(v => v?.toLowerCase().includes(q));
+      const matchesCategory = category === "All apps" || (app.category?.name || "").toLowerCase() === category.toLowerCase();
       return matchesQuery && matchesCategory;
     });
   }, [apps, category, query]);
@@ -97,7 +97,7 @@ export default function Home() {
       <section className="store-section" id="explore">
         <div className="section-heading"><div><div className="eyebrow dark">THE GOODCY COLLECTION</div><h2>Explore what’s <em>possible.</em></h2><p>Handy tools, new discoveries and entertainment worth opening.</p></div><span className="live-count">{connected ? `${apps.length} approved apps` : "Marketplace preview"}</span></div>
         <div className="category-row" id="categories">{categories.map(item => { const Icon = item.icon; return <button key={item.name} className={category === item.name ? "category-chip selected" : "category-chip"} onClick={() => setCategory(item.name)}><Icon size={16}/>{item.name}</button>; })}</div>
-        {loading ? <div className="empty-state"><div className="loader"/><p>Finding great apps for you…</p></div> : visibleApps.length ? <div className="app-grid">{visibleApps.map(app => <article className="app-card" key={app.id}><div className="app-icon">{(app.icon_url || app.icon) ? <img src={app.icon_url || app.icon || ""} alt=""/> : <span>{app.name.slice(0,1).toUpperCase()}</span>}</div><div className="app-info"><h3>{app.name}</h3><p>{app.short_description || app.description || "Discover this app on GOODCY STORE."}</p><div className="app-meta"><span><Star size={13} fill="currentColor"/> {app.rating ? app.rating.toFixed(1) : "New"}</span><span>{compactCount(app.install_count)} downloads</span></div></div><a className="get-button" href={`/apps/${app.slug}`} aria-label={`View ${app.name}`}>View <ChevronRight size={15}/></a></article>)}</div> : <div className="empty-state"><div className="empty-icon"><Blocks size={25}/></div><h3>{query ? "No matching apps yet" : "Your next discovery is on its way."}</h3><p>{query ? "Try another search or choose a different category." : "The public catalogue will appear here as developers submit apps and our review team approves them. No fake listings—just real apps."}</p><button className="outline-button" onClick={() => { setQuery(""); setCategory("All apps"); }}>Explore all categories <ArrowRight size={15}/></button></div>}
+        {loading ? <div className="empty-state"><div className="loader"/><p>Finding great apps for you…</p></div> : visibleApps.length ? <div className="app-grid">{visibleApps.map(app => <article className="app-card" key={app.id}><div className="app-icon">{app.icon_url ? <img src={app.icon_url} alt=""/> : <span>{app.name.slice(0,1).toUpperCase()}</span>}</div><div className="app-info"><h3>{app.name}</h3><p>{app.short_description || app.full_description || "Discover this app on GOODCY STORE."}</p><div className="app-meta"><span><Star size={13} fill="currentColor"/> {app.average_rating ? app.average_rating.toFixed(1) : "New"}</span><span>{compactCount(app.install_count)} downloads</span></div></div><a className="get-button" href={`/apps/${app.slug}`} aria-label={`View ${app.name}`}>View <ChevronRight size={15}/></a></article>)}</div> : <div className="empty-state"><div className="empty-icon"><Blocks size={25}/></div><h3>{query ? "No matching apps yet" : "Your next discovery is on its way."}</h3><p>{query ? "Try another search or choose a different category." : "The public catalogue will appear here as developers submit apps and our review team approves them. No fake listings—just real apps."}</p><button className="outline-button" onClick={() => { setQuery(""); setCategory("All apps"); }}>Explore all categories <ArrowRight size={15}/></button></div>}
       </section>
 
       <section className="developer-banner" id="developers"><div className="developer-symbol"><Blocks size={30}/></div><div><div className="eyebrow">BUILT FOR THE BUILDERS</div><h2>Have an app worth sharing?</h2><p>Bring your creation to GOODCY STORE. Build your developer presence, submit your app for review and reach people looking for their next great discovery.</p></div><a href="mailto:developers@goodcystore.com?subject=GOODCY%20STORE%20developer%20registration" className="light-button">Become a developer <ArrowRight size={16}/></a></section>
